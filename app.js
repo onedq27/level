@@ -338,7 +338,7 @@
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest('[data-act],[data-tab]');
     if (!t) return;
-    if (t.dataset.tab) { tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+    if (t.dataset.tab) { tab = t.dataset.tab; render(); app.scrollTop = 0; return; }
     var fn = actions[t.dataset.act];
     if (!fn) return;
     fn(t.dataset);
