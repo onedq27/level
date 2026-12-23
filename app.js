@@ -73,11 +73,17 @@
       '</div>';
   }
 
+  // რანგი ლეველის მიხედვით
+  function rank(lv) {
+    return lv >= 75 ? 'S' : lv >= 50 ? 'A' : lv >= 35 ? 'B' : lv >= 20 ? 'C' : lv >= 10 ? 'D' : 'E';
+  }
+
   function hero() {
     var prog = Game.levelProgress(state);
     return '<div class="hero">' +
       '<div class="label">ლეველი</div>' +
       '<div class="num">' + Game.level(state) + '</div>' +
+      '<div class="rank">რანგი ' + rank(Game.level(state)) + '</div>' +
       '<div class="bar"><i style="width:' + prog + '%"></i></div>' +
       '<div class="meta"><span>' + prog + ' / ' + Game.XP_PER_LEVEL + ' ქულა</span>' +
       '<span>' + state.streak + ' დღე ზედიზედ</span></div>' +
@@ -91,7 +97,7 @@
     if (n.missed) lines.push('გაცდენილი დღეები: <b>' + n.missed + '</b>');
     if (n.partial) lines.push('არასრული დღეები: <b>' + n.partial + '</b>');
     if (n.lostLevels) lines.push('დაკარგული ლეველები: <b class="minus">−' + n.lostLevels + '</b>');
-    return '<div class="card notice"><div class="name">ჯარიმა</div>' +
+    return '<div class="card notice"><div class="name minus">! ჯარიმა</div>' +
       '<p class="muted" style="margin:8px 0 0">' + lines.join('<br>') + '</p>' +
       '<div class="btns"><button class="btn ghost" data-act="notice-ok">გასაგებია</button></div></div>';
   }
@@ -138,7 +144,7 @@
     else if (left) status = 'დარჩა ' + left + ' ვარჯიში. ჩაუწერელზე საჯარიმო ქულები დაგეწერება.';
     else status = 'დღევანდელი დასრულებულია. დღის ჯამი: ' + signed(state.dayDelta) + ' ქულა.';
     return hero() + notice() + offer() +
-      '<h2>დღევანდელი დავალება</h2>' +
+      '<h2>დღიური ქვესტი</h2>' +
       act.map(taskCard).join('') +
       '<p class="muted small" style="text-align:center;margin-top:16px">' + status + '</p>';
   }
