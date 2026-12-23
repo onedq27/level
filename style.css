@@ -167,8 +167,8 @@ ul.rules li::marker { color: var(--blue); }
 #tabs button {
   flex: 1; padding: 17px 4px;
   background: none; border: 0;
-  color: var(--muted); font-size: 13px; font-weight: 700;
-  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); font-size: 12px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
 }
 #tabs button.on { color: var(--blue); text-shadow: 0 0 12px rgba(79, 182, 255, .8); }
 
@@ -215,3 +215,19 @@ ul.rules li::marker { color: var(--blue); }
 .drows { margin-top: 10px; }
 .drow { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .drow.hl span { color: var(--blue); font-weight: 700; }
+
+/* ტიტული, პროგრესი, ქვესტები */
+.title { margin-top: 8px; color: var(--text); font-size: 15px; letter-spacing: .08em; }
+.prog { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--muted); font-size: 14px; }
+.prog b { color: var(--text); }
+.bar.sm { height: 6px; margin: 6px 0 0; }
+.qitem { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.qitem:first-of-type { border-top: 0; padding-top: 0; }
+.qitem .stepper { margin-bottom: 10px; }
+.newslist { margin-top: 6px; font-size: 17px; font-weight: 700; line-height: 1.6; }
+.card.locked { opacity: .45; }
+.card.locked::before, .card.locked::after { border-color: var(--muted); }
+.btn.ghost.active { color: var(--blue); border-color: var(--line-strong); }
+.drow.first { border-top: 0; padding-top: 0; }
+label.check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--text); }
+label.check input { width: 22px; height: 22px; flex: none; accent-color: var(--blue); }

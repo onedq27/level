@@ -15,7 +15,10 @@
   ];
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      return s ? Game.migrate(s) : null;
+    } catch (e) { return null; }
   }
   function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
   function today() { return Game.dayStr(new Date()); }
@@ -33,6 +36,22 @@
     return (+p[2]) + '.' + p[1] + '.' + p[0];
   }
 
+  // რიცხვის ამრჩევი: − [რიცხვი] +
+  function val(key, def) { return (key in drafts) ? drafts[key] : def; }
+  function stepper(key, def) {
+    var attrs = ' data-key="' + key + '" data-def="' + def + '"';
+    return '<div class="stepper">' +
+      '<button data-act="dec"' + attrs + ' aria-label="ნაკლები">−</button>' +
+      '<input type="number" inputmode="numeric" min="0" data-draft="' + key + '" value="' + val(key, def) + '">' +
+      '<button data-act="inc"' + attrs + ' aria-label="მეტი">+</button></div>';
+  }
+  function progress(done, target, unit) {
+    var left = Math.max(0, target - done);
+    return '<div class="prog"><span>გაკეთებულია <b>' + amount(done, unit) + '</b> / ' + target + '</span>' +
+      '<span>' + (left ? 'დარჩა <b>' + amount(left, unit) + '</b>' : 'მზადაა') + '</span></div>' +
+      '<div class="bar sm"><i style="width:' + Math.min(100, Math.round(done / target * 100)) + '%"></i></div>';
+  }
+
   function sync() {
     if (!state) return;
     var t = today();
@@ -48,7 +67,8 @@
   function viewSetup() {
     var rows = setup.map(function (e, i) {
       return '<div class="card">' +
-        '<div class="row"><div class="name">' + esc(e.name) + '</div>' +
+        '<div class="row"><div><div class="name">' + esc(e.name) + '</div>' +
+        (e.parts ? '<div class="min">ნაწილ-ნაწილ</div>' : '') + '</div>' +
         '<button class="btn ghost sm" data-act="setup-del" data-i="' + i + '">წაშლა</button></div>' +
         '<label>რამდენს აკეთებ ახლა' + (e.unit === 'sec' ? ' (წამი)' : '') + '</label>' +
         '<input type="number" inputmode="numeric" min="1" data-setup="' + i + '" value="' + e.min + '">' +
@@ -69,13 +89,9 @@
       '<input type="number" inputmode="numeric" id="new-min" min="1" value="10"></div>' +
       '<div><label>იზომება</label><select id="new-unit">' +
       '<option value="reps">რაოდენობით</option><option value="sec">წამებით</option></select></div></div>' +
+      '<label class="check"><input type="checkbox" id="new-parts"> ნაწილ-ნაწილ შესრულება (დღის განმავლობაში გროვდება)</label>' +
       '<div class="btns"><button class="btn ghost" data-act="' + act + '">დამატება</button></div>' +
       '</div>';
-  }
-
-  // რანგი ლეველის მიხედვით
-  function rank(lv) {
-    return lv >= 75 ? 'S' : lv >= 50 ? 'A' : lv >= 35 ? 'B' : lv >= 20 ? 'C' : lv >= 10 ? 'D' : 'E';
   }
 
   function hero() {
@@ -83,7 +99,8 @@
     return '<div class="hero">' +
       '<div class="label">ლეველი</div>' +
       '<div class="num">' + Game.level(state) + '</div>' +
-      '<div class="rank">რანგი ' + rank(Game.level(state)) + '</div>' +
+      '<div class="rank">რანგი ' + Game.RANKS[state.rank] + '</div>' +
+      '<div class="title">' + esc(Game.titleName(state)) + '</div>' +
       '<div class="bar"><i style="width:' + prog + '%"></i></div>' +
       '<div class="meta"><span>' + prog + ' / ' + Game.XP_PER_LEVEL + ' ქულა</span>' +
       '<span>' + state.streak + ' დღე ზედიზედ</span></div>' +
@@ -111,9 +128,31 @@
       '<button class="btn ghost" data-act="offer-no" data-key="' + g.key + '">არ მინდა</button></div></div>';
   }
 
+  function news() {
+    if (!state.news.length) return '';
+    var lines = state.news.map(function (n) {
+      return '<div class="' + (n.kind === 'bad' ? 'minus' : 'plus') + '">' + esc(n.text) + '</div>';
+    }).join('');
+    return '<div class="card offer"><div class="min">შეტყობინება</div><div class="newslist">' + lines + '</div>' +
+      '<div class="btns"><button class="btn ghost" data-act="news-ok">გასაგებია</button></div></div>';
+  }
+
   function taskCard(e) {
+    var tag = e.parts ? ' · ნაწილ-ნაწილ' : '';
     var head = '<div class="row"><div><div class="name">' + esc(e.name) + '</div>' +
-      '<div class="min">მინიმუმი ' + amount(e.min, e.unit) + '</div></div>';
+      '<div class="min">მინიმუმი ' + amount(e.min, e.unit) + tag + '</div></div>';
+
+    if (e.parts) {
+      var got = state.today[e.id] || 0;
+      var complete = got >= e.min;
+      var left = Math.max(0, e.min - got);
+      return '<div class="card' + (complete ? ' done' : '') + '">' + head +
+        '<div class="result plus">' + (complete ? '✓ ' + amount(got, e.unit) : signed(Game.preview(state, e.id, e.min))) + '</div></div>' +
+        progress(got, e.min, e.unit) +
+        stepper(e.id, left || 1) +
+        '<button class="btn' + (complete ? ' ghost' : '') + '" data-act="part" data-id="' + e.id +
+        '" data-key="' + e.id + '" data-def="' + (left || 1) + '">' + (complete ? 'კიდევ დამატება' : 'დამატება') + '</button></div>';
+    }
 
     if (e.id in state.today) {
       var done = state.today[e.id];
@@ -122,31 +161,103 @@
         '<div class="result ' + (ok ? 'plus' : 'minus') + '">' + (ok ? '✓ ' : '') + amount(done, e.unit) + '</div></div></div>';
     }
 
-    var val = (e.id in drafts) ? drafts[e.id] : e.min;
-    var delta = Game.preview(state, e.id, val);
-    var short = val < e.min;
+    var v = val(e.id, e.min);
+    var delta = Game.preview(state, e.id, v);
+    var short = v < e.min;
     return '<div class="card">' + head +
       '<div class="result ' + cls(delta) + '">' + signed(delta) + '</div></div>' +
-      '<div class="stepper">' +
-      '<button data-act="dec" data-id="' + e.id + '" aria-label="ნაკლები">−</button>' +
-      '<input type="number" inputmode="numeric" min="0" data-draft="' + e.id + '" value="' + val + '">' +
-      '<button data-act="inc" data-id="' + e.id + '" aria-label="მეტი">+</button></div>' +
-      '<button class="btn' + (short ? ' warn' : '') + '" data-act="confirm" data-id="' + e.id + '">' +
-      (short ? 'ჩაწერა ჯარიმით' : 'შესრულდა') + '</button></div>';
+      stepper(e.id, e.min) +
+      '<button class="btn' + (short ? ' warn' : '') + '" data-act="confirm" data-id="' + e.id +
+      '" data-key="' + e.id + '" data-def="' + e.min + '">' + (short ? 'ჩაწერა ჯარიმით' : 'შესრულდა') + '</button></div>';
+  }
+
+  // ბოსის, ფარული ქვესტის და გამოცდის დავალებები: ყველა ნაწილ-ნაწილ იწერება.
+  function questItems(kind, q) {
+    return q.items.map(function (it, i) {
+      var key = kind + i;
+      var left = Math.max(0, it.target - it.done);
+      var body = '<div class="qitem"><div class="row"><div class="name">' + esc(it.name) + '</div>' +
+        '<div class="result' + (left ? '' : ' plus') + '">' + (left ? amount(it.target, it.unit) : '✓') + '</div></div>' +
+        progress(it.done, it.target, it.unit);
+      if (left && q.status === 'active') {
+        body += stepper(key, left) +
+          '<button class="btn" data-act="quest" data-kind="' + kind + '" data-i="' + i +
+          '" data-key="' + key + '" data-def="' + left + '">დამატება</button>';
+      }
+      return body + '</div>';
+    }).join('');
+  }
+
+  function examCard() {
+    var q = state.exam;
+    if (q) {
+      if (q.status === 'won') {
+        return '<div class="card done"><div class="min">რანგის გამოცდა</div>' +
+          '<div class="name plus">ჩაბარებულია · რანგი ' + Game.RANKS[state.rank] + '</div></div>';
+      }
+      return '<div class="card offer"><div class="min">რანგის გამოცდა · ' + Game.RANKS[state.rank + 1] + ' რანგი</div>' +
+        '<p class="muted small" style="margin:6px 0 0">დღიური ქვესტის გარდა, დღის ბოლომდე დამატებით შეასრულე:</p>' +
+        questItems('exam', q) + '</div>';
+    }
+    if (!Game.canExam(state)) return '';
+    return '<div class="card offer"><div class="min">რანგის გამოცდა გაიხსნა</div>' +
+      '<div class="name">' + Game.RANKS[state.rank] + ' → ' + Game.RANKS[state.rank + 1] + '</div>' +
+      '<p class="muted small" style="margin:6px 0 0">ყველა ვარჯიშში დამატებით მინიმუმის ნახევარი, იმავე დღეს. ' +
+      'ჩაბარება: ახალი რანგი და +' + Game.EXAM_REWARD + ' ქულა. ჩაჭრა არ ჯარიმდება.</p>' +
+      '<div class="btns"><button class="btn" data-act="exam-start">გამოცდის დაწყება</button></div></div>';
+  }
+
+  function hiddenCard() {
+    var q = state.hidden;
+    if (!q || q.day !== state.day) return '';
+    if (q.status === 'won') {
+      return '<h2>ფარული ქვესტი</h2><div class="card done"><div class="row"><div class="name">' + esc(q.items[0].name) +
+        '</div><div class="result plus">✓ +' + Game.HIDDEN_REWARD + '</div></div></div>';
+    }
+    if (!Game.dailyComplete(state)) return '';
+    return '<h2>ფარული ქვესტი</h2><div class="card offer">' +
+      '<p class="muted small" style="margin:0 0 4px">ბონუსი: +' + Game.HIDDEN_REWARD + ' ქულა. არ არის სავალდებულო და არ ჯარიმდება.</p>' +
+      questItems('hidden', q) + '</div>';
+  }
+
+  function bossCard() {
+    var q = state.boss;
+    if (!q) return '';
+    var it = q.items[0];
+    var what = esc(it.name) + ' · ' + amount(it.target, it.unit);
+    var body;
+    if (q.status === 'ready') {
+      body = '<div class="card"><div class="name">' + what + '</div>' +
+        '<p class="muted small" style="margin:6px 0 0">ერთი ცდა კვირაში. დაწყების შემდეგ იმავე დღის ბოლომდე უნდა მორჩე, ნაწილ-ნაწილ. ' +
+        'გამარჯვება: +' + Game.BOSS_REWARD + ' ქულა. წაგება: −' + Game.BOSS_FAIL + '. თუ არ დაიწყებ, არაფერი გაკლდება.</p>' +
+        '<div class="btns"><button class="btn" data-act="boss-start">ბრძოლის დაწყება</button></div></div>';
+    } else if (q.status === 'active') {
+      body = '<div class="card offer"><div class="min">დღის ბოლომდე</div>' + questItems('boss', q) + '</div>';
+    } else if (q.status === 'won') {
+      body = '<div class="card done"><div class="row"><div class="name">' + what + '</div>' +
+        '<div class="result plus">✓ +' + Game.BOSS_REWARD + '</div></div>' +
+        '<p class="muted small" style="margin:6px 0 0">დამარცხებულია. ახალი ბოსი ორშაბათს.</p></div>';
+    } else {
+      body = '<div class="card short"><div class="row"><div class="name">' + what + '</div>' +
+        '<div class="result minus">−' + Game.BOSS_FAIL + '</div></div>' +
+        '<p class="muted small" style="margin:6px 0 0">წაგებულია. ახალი ბოსი ორშაბათს.</p></div>';
+    }
+    return '<h2>კვირის ბოსი</h2>' + body;
   }
 
   function viewToday() {
     var act = Game.active(state);
-    var left = act.filter(function (e) { return !(e.id in state.today); }).length;
+    var left = act.filter(function (e) { return !(e.id in state.today) || state.today[e.id] < e.min && e.parts; }).length;
     var status;
     if (!act.length) status = 'ვარჯიშები არ გაქვს. დაამატე „ვარჯიშები“ გვერდზე.';
-    else if (left === act.length) status = 'თუ დღეს არაფერს ჩაწერ, ლეველი დაგაკლდება.';
-    else if (left) status = 'დარჩა ' + left + ' ვარჯიში. ჩაუწერელზე საჯარიმო ქულები დაგეწერება.';
-    else status = 'დღევანდელი დასრულებულია. დღის ჯამი: ' + signed(state.dayDelta) + ' ქულა.';
-    return hero() + notice() + offer() +
+    else if (!Game.hasConfirmed(state)) status = 'თუ დღეს არაფერს ჩაწერ, ლეველი დაგაკლდება.';
+    else if (left) status = 'დარჩა ' + left + ' ვარჯიში. დაუმთავრებელზე საჯარიმო ქულები დაგეწერება.';
+    else status = 'დღიური ქვესტი დასრულებულია. დღის ჯამი: ' + signed(state.dayDelta) + ' ქულა.';
+    return hero() + notice() + news() + offer() + examCard() +
       '<h2>დღიური ქვესტი</h2>' +
       act.map(taskCard).join('') +
-      '<p class="muted small" style="text-align:center;margin-top:16px">' + status + '</p>';
+      '<p class="muted small" style="text-align:center;margin-top:16px">' + status + '</p>' +
+      hiddenCard() + bossCard();
   }
 
   // ---------- ისტორია: კალენდარი ----------
@@ -168,7 +279,7 @@
       var conf = items.filter(function (i) { return i.done !== null; }).length;
       var status = !conf ? 'pending' : conf < items.length ? 'progress'
         : items.every(function (i) { return i.done >= i.min; }) ? 'done' : 'partial';
-      map[state.day] = { day: state.day, status: status, delta: state.dayDelta, items: items };
+      map[state.day] = { day: state.day, status: status, delta: state.dayDelta, items: items, extras: state.dayExtras };
     }
     return map;
   }
@@ -194,9 +305,13 @@
     var head = '<div class="hist"><span><b>' + niceDay(day) + '</b>' +
       (entry ? ' · <span class="muted">' + STATUS[entry.status] + '</span>' : '') + '</span>';
     if (!entry) return '<div class="card">' + head + '</div><p class="muted small" style="margin:8px 0 0">ამ დღეს ჩანაწერი არ არის.</p></div>';
+    var extras = (entry.extras || []).map(function (x) {
+      return '<div class="drow"><span class="muted">' + esc(x) + '</span></div>';
+    }).join('');
     if (entry.status === 'missed') {
       return '<div class="card short">' + head + '<b class="minus">−' + entry.levels + ' ლეველი</b></div>' +
-        '<p class="muted small" style="margin:8px 0 0">არც ერთი დავალება არ შესრულებულა.</p></div>';
+        '<p class="muted small" style="margin:8px 0 0">არც ერთი დავალება არ შესრულებულა.</p>' +
+        (extras ? '<div class="drows">' + extras + '</div>' : '') + '</div>';
     }
     var rows = entry.items.map(function (i) {
       var mark, c;
@@ -207,7 +322,7 @@
         '</span><b class="' + c + '">' + mark + '</b></div>';
     }).join('');
     return '<div class="card">' + head + '<b class="' + cls(entry.delta) + '">' + signed(entry.delta) + ' ქულა</b></div>' +
-      '<div class="drows">' + rows + '</div></div>';
+      '<div class="drows">' + rows + extras + '</div></div>';
   }
 
   function viewHistory() {
@@ -257,7 +372,9 @@
       var later = e.start > state.day ? ' · ხვალიდან' : '';
       return '<div class="card"><div class="row"><div><div class="name">' + esc(e.name) + '</div>' +
         '<div class="min">მინიმუმი ' + amount(e.min, e.unit) + later + '</div></div>' +
-        '<button class="btn ghost sm" data-act="del" data-id="' + e.id + '">წაშლა</button></div></div>';
+        '<button class="btn ghost sm" data-act="del" data-id="' + e.id + '">წაშლა</button></div>' +
+        '<div class="btns"><button class="btn ghost sm' + (e.parts ? ' active' : '') + '" data-act="parts" data-id="' + e.id + '">' +
+        'ნაწილ-ნაწილ: ' + (e.parts ? 'ჩართულია' : 'გამორთულია') + '</button></div></div>';
     }).join('');
     return '<h1>ვარჯიშები</h1>' + list + formAdd('add') +
       '<h2>წესები</h2><ul class="rules">' +
@@ -267,9 +384,35 @@
       '<li>მინიმუმზე ნაკლები ან ჩაუწერელი ვარჯიში — საჯარიმო ქულები.</li>' +
       '<li>გაცდენილი დღე: −1 ლეველი, ზედიზედ მეორე −2, მესამე −3 (მაქს. −5).</li>' +
       '<li>ზედიზედ მეორე გაცდენილი დღიდან მინიმუმი დღეში 10%-ით იკლებს.</li>' +
+      '<li>ნაწილ-ნაწილ ვარჯიში დღის განმავლობაში გროვდება; დღის ბოლოს დანაკლისი ჯარიმდება.</li>' +
+      '<li>კვირის ბოსი: მინიმუმი × 3 ერთ დღეში. ერთი ცდა კვირაში.</li>' +
+      '<li>ფარული ქვესტი ზოგ დღეს ჩნდება, როცა დღიურ ქვესტს დაასრულებ.</li>' +
+      '<li>ახალი რანგისთვის საჭიროა ლეველი (10, 20, 35, 50, 75) და გამოცდის ჩაბარება.</li>' +
       '</ul>' +
       '<div style="height:20px"></div>' +
       '<button class="btn ghost" data-act="reset">ყველაფრის თავიდან დაწყება</button>';
+  }
+
+  function viewTitles() {
+    var st = state.stats;
+    var next = Game.nextRankLevel(state);
+    var list = Game.TITLES.map(function (t) {
+      var own = state.titles.indexOf(t.key) >= 0;
+      var on = state.title === t.key;
+      return '<div class="card' + (on ? ' done' : '') + (own ? '' : ' locked') + '"><div class="row"><div>' +
+        '<div class="name">' + esc(t.name) + '</div><div class="min">' + esc(t.desc) + '</div></div>' +
+        (on ? '<div class="result plus">✓</div>'
+          : own ? '<button class="btn sm" data-act="title" data-key="' + t.key + '">არჩევა</button>'
+          : '<div class="min">დაკეტილია</div>') + '</div></div>';
+    }).join('');
+    return '<h1>ტიტულები</h1>' +
+      '<div class="card"><div class="drow first"><span>რანგი</span><b>' + Game.RANKS[state.rank] + '</b></div>' +
+      '<div class="drow"><span>შემდეგი რანგის გამოცდა</span><b>' + (next === null ? '—' : next + ' ლეველზე') + '</b></div>' +
+      '<div class="drow"><span>საუკეთესო სერია</span><b>' + st.bestStreak + ' დღე</b></div>' +
+      '<div class="drow"><span>ჯამური გამეორებები</span><b>' + st.reps + '</b></div>' +
+      '<div class="drow"><span>დამარცხებული ბოსები</span><b>' + st.boss + '</b></div>' +
+      '<div class="drow"><span>ფარული ქვესტები</span><b>' + st.hidden + '</b></div></div>' +
+      '<h2>გახსნილია ' + state.titles.length + ' / ' + Game.TITLES.length + '</h2>' + list;
   }
 
   function render() {
@@ -277,7 +420,8 @@
     tabs.hidden = !state;
     if (!state) { app.innerHTML = viewSetup(); return; }
     app.innerHTML = tab === 'history' ? viewHistory()
-      : tab === 'exercises' ? viewExercises() : viewToday();
+      : tab === 'exercises' ? viewExercises()
+      : tab === 'titles' ? viewTitles() : viewToday();
     Array.prototype.forEach.call(tabs.children, function (b) {
       b.classList.toggle('on', b.dataset.tab === tab);
     });
@@ -291,14 +435,10 @@
     var unit = document.getElementById('new-unit').value;
     if (!name) { alert('ჩაწერე ვარჯიშის სახელი.'); return null; }
     if (!(min >= 1)) { alert('მინიმუმი უნდა იყოს 1 ან მეტი.'); return null; }
-    return { name: name, unit: unit, min: min };
+    return { name: name, unit: unit, min: min, parts: document.getElementById('new-parts').checked };
   }
 
-  function draftOf(id) {
-    if (id in drafts) return drafts[id];
-    var e = state.exercises.filter(function (x) { return x.id === id; })[0];
-    return e ? e.min : 0;
-  }
+  function picked(d) { return val(d.key, +d.def); }
 
   var actions = {
     'setup-del': function (d) { setup.splice(+d.i, 1); },
@@ -308,14 +448,32 @@
       state = Game.newState(today(), setup);
       tab = 'today';
     },
-    'inc': function (d) { drafts[d.id] = draftOf(d.id) + 1; },
-    'dec': function (d) { drafts[d.id] = Math.max(0, draftOf(d.id) - 1); },
+    'inc': function (d) { drafts[d.key] = picked(d) + 1; },
+    'dec': function (d) { drafts[d.key] = Math.max(0, picked(d) - 1); },
     'confirm': function (d) {
-      var val = draftOf(d.id);
-      var delta = Game.preview(state, d.id, val);
+      var v = picked(d);
+      var delta = Game.preview(state, d.id, v);
       if (delta < 0 && !confirm('მინიმუმზე ნაკლებია. ჯარიმა: ' + signed(delta) + ' ქულა. ჩავწერო?')) return;
-      Game.confirm(state, d.id, val);
-      delete drafts[d.id];
+      Game.confirm(state, d.id, v);
+      delete drafts[d.key];
+    },
+    'part': function (d) {
+      Game.logPart(state, d.id, picked(d));
+      delete drafts[d.key];
+    },
+    'quest': function (d) {
+      Game.logQuest(state, d.kind, +d.i, picked(d));
+      delete drafts[d.key];
+    },
+    'boss-start': function () {
+      if (confirm('ბრძოლა დღესვე უნდა დაასრულო. წაგება: −' + Game.BOSS_FAIL + ' ქულა. დავიწყო?')) Game.startBoss(state);
+    },
+    'exam-start': function () { Game.startExam(state); },
+    'news-ok': function () { state.news = []; },
+    'title': function (d) { Game.setTitle(state, d.key); },
+    'parts': function (d) {
+      var e = state.exercises.filter(function (x) { return x.id === d.id; })[0];
+      if (e && !Game.setParts(state, d.id, !e.parts)) alert('ეს ვარჯიში დღეს უკვე დაწყებულია. რეჟიმის შეცვლა ხვალ შეგიძლია.');
     },
     'cal-prev': function () { shiftMonth(-1); },
     'cal-next': function () { if (cal.month < state.day.slice(0, 7)) shiftMonth(1); },
@@ -327,7 +485,7 @@
     'add': function () {
       var e = readNew();
       if (!e) return;
-      var added = Game.addExercise(state, e.name, e.unit, e.min);
+      var added = Game.addExercise(state, e.name, e.unit, e.min, false, e.parts);
       if (added.start > state.day) alert('დაემატა. დღეს უკვე დაწყებული გაქვს, ამიტომ ხვალიდან გამოჩნდება.');
     },
     'del': function (d) {
