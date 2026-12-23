@@ -362,7 +362,21 @@
   });
 
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
+    // ახალი ვერსია რომ ჩაირთვება, გვერდი ერთხელ თავისით განახლდება
+    var hadWorker = !!navigator.serviceWorker.controller;
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadWorker || reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function (reg) { reg.update(); });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.update(); });
+    });
   }
 
   render();
