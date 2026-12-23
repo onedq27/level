@@ -1,5 +1,5 @@
 // ინტერნეტით: ყოველთვის ახალი ვერსია. ინტერნეტის გარეშე: ბოლოს შენახული.
-var CACHE = 'level-v11';
+var CACHE = 'level-v12';
 var FILES = ['./', 'index.html', 'style.css', 'game.js', 'app.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 

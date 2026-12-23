@@ -10,7 +10,8 @@
   var DECAY = 0.9;          // ზედიზედ მე-2 გაცდენიდან მინიმუმი 10%-ით იკლებს
   var HISTORY_LIMIT = 400;
 
-  var BOSS_MULT = 2;        // ბოსი: ყველა ვარჯიში, თითო მინიმუმი × 2, ერთ დღეში
+  var BOSS_MULT = 10;       // ბოსი: ერთი ვარჯიში, მინიმუმი × 10
+  var BOSS_DAYS = 7;        // დაწყებიდან ამდენი დღე გაქვს (დაწყების დღის ჩათვლით)
   var BOSS_REWARD = 60;
   var BOSS_FAIL = 20;       // დაწყებული და წაგებული ბრძოლის ჯარიმა
   var HIDDEN_CHANCE = 0.3;  // ფარული ქვესტის ალბათობა დღეში
@@ -183,6 +184,7 @@
     var delta = gain(s, preview(s, id, amount));
     s.today[id] = amount;
     countReps(s, e.unit, amount);
+    delta += feedBoss(s, id, amount);
     checkTitles(s);
     return delta;
   }
@@ -199,32 +201,65 @@
     s.today[id] = next;
     s.todayParts[id] = true;
     countReps(s, e.unit, amount);
-    delta = gain(s, delta);
+    delta = gain(s, delta) + feedBoss(s, id, amount);
     checkTitles(s);
     return delta;
   }
 
   // ---------- ბოსი, ფარული ქვესტი, რანგის გამოცდა ----------
 
+  // ბოსის ციკლი: მზადაა → დაწყებული (7 დღე) → მოგებული/წაგებული → ვადის შემდეგ ახალი.
   function ensureBoss(s) {
+    var b = s.boss;
+    if (b && b.exId === undefined) b = s.boss = null;        // ძველი ფორმატი
+    if (b && b.status === 'active') return;
+    if (b && b.status !== 'ready') {
+      if (s.day <= b.until) return;                           // მოგებული ბოსი ვადის ბოლომდე ჩანს
+      s.bossCount++;                                          // შემდეგი ბოსი სხვა ვარჯიშზეა
+      s.boss = null;
+    }
     var act = active(s);
-    var wk = weekStart(s.day);
     if (!act.length) return;
     // დაუწყებელი ბოსი ყოველთვის ახლანდელ ვარჯიშებსა და მინიმუმებს მიჰყვება
-    if (s.boss && s.boss.week === wk && s.boss.status !== 'ready') return;
+    var e = act[s.bossCount % act.length];
     s.boss = {
-      week: wk, status: 'ready', day: null,
-      items: act.map(function (e) {
-        return { name: e.name, unit: e.unit, target: nice(e.min * BOSS_MULT), done: 0 };
-      })
+      status: 'ready', exId: e.id, day: null, until: null,
+      items: [{ name: e.name, unit: e.unit, target: nice(e.min * BOSS_MULT), done: 0 }]
     };
   }
 
   function startBoss(s) {
-    if (!s.boss || s.boss.status !== 'ready') return false;
-    s.boss.status = 'active';
-    s.boss.day = s.day;
+    var b = s.boss;
+    if (!b || b.status !== 'ready') return false;
+    b.status = 'active';
+    b.day = s.day;
+    b.until = addDays(s.day, BOSS_DAYS - 1);
+    if (s.today[b.exId]) addBoss(s, s.today[b.exId]);         // დღეს უკვე გაკეთებულიც ეთვლება
     return true;
+  }
+
+  // ბოსის მთვლელის გაზრდა; ამ ვარჯიშის ყოველი დღიური ჩანაწერიც აქ მოდის.
+  function addBoss(s, amount) {
+    var b = s.boss;
+    if (!b || b.status !== 'active') return 0;
+    var item = b.items[0];
+    item.done += amount;
+    if (item.done < item.target) return 0;
+    b.status = 'won';
+    s.stats.boss++;
+    s.dayExtras.push('კვირის ბოსი დამარცხდა');
+    s.news.push({ kind: 'good', text: 'კვირის ბოსი დამარცხდა: +' + BOSS_REWARD + ' ქულა' });
+    return gain(s, BOSS_REWARD);
+  }
+
+  function feedBoss(s, id, amount) {
+    return (s.boss && s.boss.exId === id) ? addBoss(s, amount) : 0;
+  }
+
+  function bossDaysLeft(s) {
+    var b = s.boss;
+    if (!b || !b.until) return 0;
+    return Math.max(0, Math.round((parseDay(b.until) - parseDay(s.day)) / 864e5) + 1);
   }
 
   function rollHidden(s, rng) {
@@ -262,6 +297,13 @@
   function logQuest(s, kind, index, amount) {
     var q = s[kind];
     amount = whole(amount);
+    if (kind === 'boss') {
+      if (!q || q.status !== 'active' || !amount) return 0;
+      countReps(s, q.items[0].unit, amount);
+      var won = addBoss(s, amount);
+      checkTitles(s);
+      return won;
+    }
     if (!q || q.status !== 'active' || q.day !== s.day || !q.items[index] || !amount) return 0;
     var item = q.items[index];
     item.done += amount;
@@ -269,12 +311,7 @@
     var delta = 0;
     if (q.items.every(function (i) { return i.done >= i.target; })) {
       q.status = 'won';
-      if (kind === 'boss') {
-        delta = gain(s, BOSS_REWARD);
-        s.stats.boss++;
-        s.dayExtras.push('კვირის ბოსი დამარცხდა');
-        s.news.push({ kind: 'good', text: 'კვირის ბოსი დამარცხდა: +' + BOSS_REWARD + ' ქულა' });
-      } else if (kind === 'hidden') {
+      if (kind === 'hidden') {
         delta = gain(s, HIDDEN_REWARD);
         s.stats.hidden++;
         s.dayExtras.push('ფარული ქვესტი შესრულდა');
@@ -322,11 +359,11 @@
     var n = act.length;
     var entry;
 
-    if (s.boss && s.boss.status === 'active' && s.boss.day === s.day) {
+    if (s.boss && s.boss.status === 'active' && s.day >= s.boss.until) {
       s.boss.status = 'failed';
       gain(s, -BOSS_FAIL);
       s.dayExtras.push('კვირის ბოსთან წაგება');
-      s.news.push({ kind: 'bad', text: 'კვირის ბოსთან ბრძოლა წაგებულია: −' + BOSS_FAIL + ' ქულა' });
+      s.news.push({ kind: 'bad', text: 'კვირის ბოსი ვადაში ვერ დამარცხდა: −' + BOSS_FAIL + ' ქულა' });
     }
     if (s.exam && s.exam.status === 'active') {
       s.dayExtras.push('რანგის გამოცდა ვერ ჩაბარდა');
@@ -413,7 +450,7 @@
 
   var Game = {
     XP_PER_LEVEL: XP_PER_LEVEL, BOSS_REWARD: BOSS_REWARD, BOSS_FAIL: BOSS_FAIL,
-    HIDDEN_REWARD: HIDDEN_REWARD, EXAM_REWARD: EXAM_REWARD, BOSS_MULT: BOSS_MULT, examMult: examMult,
+    HIDDEN_REWARD: HIDDEN_REWARD, EXAM_REWARD: EXAM_REWARD, BOSS_MULT: BOSS_MULT, BOSS_DAYS: BOSS_DAYS, bossDaysLeft: bossDaysLeft, examMult: examMult,
     RANKS: RANKS, TITLES: TITLES,
     dayStr: dayStr, addDays: addDays, weekStart: weekStart,
     newState: newState, migrate: migrate, level: level, levelProgress: levelProgress,

@@ -136,33 +136,57 @@ G.logPart(q3, q3.exercises[1].id, 5);
 assert.ok(!G.setParts(q3, q3.exercises[1].id, false));
 
 // ---------- კვირის ბოსი ----------
-var b = partsState();
+var b = partsState(), bx = b.exercises[0].id, by = b.exercises[1].id;
 assert.strictEqual(b.boss.status, 'ready');
-assert.deepStrictEqual(b.boss.items.map(function (i) { return i.target; }), [200, 80]);
+assert.strictEqual(b.boss.exId, bx);
+assert.strictEqual(b.boss.items[0].target, 1000);     // 100 × 10
 assert.strictEqual(G.logQuest(b, 'boss', 0, 50), 0, 'დაწყებამდე არ იწერება');
+G.logPart(b, bx, 30);
+assert.strictEqual(b.boss.items[0].done, 0);
 assert.ok(G.startBoss(b));
-assert.strictEqual(G.logQuest(b, 'boss', 0, 100), 0);
-assert.strictEqual(G.logQuest(b, 'boss', 0, 100), 0, 'ერთი ვარჯიში არ კმარა');
-assert.strictEqual(G.logQuest(b, 'boss', 1, 80), 60);
+assert.strictEqual(b.boss.until, '2026-01-11');       // 7 დღე დაწყების დღის ჩათვლით
+assert.strictEqual(b.boss.items[0].done, 30, 'დღეს უკვე გაკეთებული ეთვლება');
+assert.strictEqual(G.bossDaysLeft(b), 7);
+assert.strictEqual(G.logPart(b, bx, 70), 25);         // დღიური ჩანაწერი ბოსსაც აკლდება
+assert.strictEqual(b.boss.items[0].done, 100);
+G.confirm(b, by, 40);                                 // სხვა ვარჯიში ბოსს არ ეთვლება
+assert.strictEqual(b.boss.items[0].done, 100);
+assert.strictEqual(G.logQuest(b, 'boss', 0, 400), 0); // პირდაპირ დამატება
+assert.strictEqual(b.boss.items[0].done, 500);
+G.rollover(b, '2026-01-06', none);
+assert.strictEqual(b.boss.status, 'active', 'ბოსი დღეებს შორის გრძელდება');
+assert.strictEqual(G.bossDaysLeft(b), 6);
+G.logPart(b, bx, 100);
+assert.strictEqual(b.boss.items[0].done, 600);
+assert.strictEqual(G.logQuest(b, 'boss', 0, 400), 60);
 assert.strictEqual(b.boss.status, 'won');
 assert.ok(b.titles.indexOf('b1') >= 0);
-assert.ok(!G.startBoss(b), 'კვირაში ერთი ცდა');
-G.confirm(b, b.exercises[1].id, 40);
-G.rollover(b, '2026-01-11', none);                   // კვირა: იგივე ბოსი
+assert.ok(!G.startBoss(b));
+G.confirm(b, by, 40);
+G.rollover(b, '2026-01-11', none);                    // ვადის ბოლო დღე: მოგებული ჯერ ჩანს
 assert.strictEqual(b.boss.status, 'won');
-G.rollover(b, '2026-01-12', none);                   // ორშაბათი: ახალი ბოსი
+G.rollover(b, '2026-01-12', none);                    // ვადის შემდეგ: ახალი ბოსი, სხვა ვარჯიში
 assert.strictEqual(b.boss.status, 'ready');
-assert.strictEqual(b.boss.items.length, 2);
+assert.strictEqual(b.boss.exId, by);
 
-// დაწყებული და დაუმთავრებელი ბოსი: წაგება და ჯარიმა
-var b2 = partsState(); b2.xp = 300;
+// ერთჯერადი ჩაწერაც (არა ნაწილ-ნაწილ) ეთვლება ბოსს
+var b3 = G.newState('2026-01-05', [{ name: 'აჯიმანია', unit: 'reps', min: 30 }]);
+assert.strictEqual(b3.boss.items[0].target, 300);
+G.startBoss(b3);
+G.confirm(b3, 'e1', 30);
+assert.strictEqual(b3.boss.items[0].target - b3.boss.items[0].done, 270);
+
+// ვადაში ვერ დამარცხებული ბოსი: წაგება და ჯარიმა ბოლო დღის დახურვისას
+var b2 = partsState(); b2.xp = 5000;
 G.startBoss(b2); G.logQuest(b2, 'boss', 0, 10);
-G.confirm(b2, b2.exercises[1].id, 40);               // +25
-G.rollover(b2, '2026-01-06', none);
-assert.strictEqual(b2.boss.status, 'failed');
-assert.strictEqual(b2.xp, 300 + 25 - 20 - 15);
-assert.ok(b2.history[0].extras.length === 1);
-assert.strictEqual(G.logQuest(b2, 'boss', 0, 500), 0);
+G.rollover(b2, '2026-01-11', none);
+assert.strictEqual(b2.boss.status, 'active');
+assert.strictEqual(G.bossDaysLeft(b2), 1);
+G.logPart(b2, b2.exercises[0].id, 5);
+G.rollover(b2, '2026-01-12', none);
+assert.ok(b2.news.some(function (x) { return x.kind === 'bad' && x.text.indexOf('ბოსი') >= 0; }));
+assert.ok(b2.history[0].extras.indexOf('კვირის ბოსთან წაგება') >= 0);
+assert.strictEqual(b2.boss.status, 'ready', 'წაგების შემდეგ ახალი ბოსი');
 
 // ---------- ფარული ქვესტი ----------
 var h = partsState();
@@ -225,12 +249,13 @@ G.migrate(old);
 assert.strictEqual(old.xp, 250);
 assert.strictEqual(old.today.e1, 10);
 assert.strictEqual(old.rank, 0);
-assert.strictEqual(old.boss.items[0].target, 20);
+assert.strictEqual(old.boss.items[0].target, 100);
 var stale = { v: 2, day: '2026-01-05', xp: 0, streak: 0, missStreak: 0, nextId: 2, history: [],
   exercises: [{ id: 'e1', name: 'აჯიმანია', unit: 'reps', min: 10, start: '2026-01-01' }],
   boss: { week: '2026-01-05', status: 'ready', day: null, items: [{ name: 'აჯიმანია', unit: 'reps', target: 30, done: 0 }] } };
 G.migrate(stale);
-assert.strictEqual(stale.boss.items[0].target, 20, 'ძველი ფორმულით შექმნილი ბოსი ახლდება');
+assert.strictEqual(stale.boss.items[0].target, 100, 'ძველი ფორმულით შექმნილი ბოსი ახლდება');
+assert.strictEqual(stale.boss.exId, 'e1');
 assert.ok(old.titles.indexOf('s3') >= 0 && old.news.length === 0);
 G.rollover(old, '2026-01-06', none);
 assert.strictEqual(old.streak, 5);

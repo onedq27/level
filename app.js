@@ -188,9 +188,10 @@
         (left ? '' : '<div class="result plus">✓</div>') + '</div>' +
         progress(it.done, it.target, it.unit);
       if (left && q.status === 'active') {
-        body += stepper(key, left) +
+        var def = kind === 'boss' ? Math.min(left, 10) : left;  // ბოსზე პატარა ნაბიჯი, რომ შემთხვევით ყველაფერი არ ჩაიწეროს
+        body += stepper(key, def) +
           '<button class="btn" data-act="quest" data-kind="' + kind + '" data-i="' + i +
-          '" data-key="' + key + '" data-def="' + left + '">დამატება</button>';
+          '" data-key="' + key + '" data-def="' + def + '">' + (kind === 'boss' ? 'დამატებით ჩაწერა' : 'დამატება') + '</button>';
       }
       return body + '</div>';
     }).join('');
@@ -231,23 +232,27 @@
   function bossCard() {
     var q = state.boss;
     if (!q) return '';
-    var what = q.items.map(function (it) { return esc(it.name) + ' ' + amount(it.target, it.unit); }).join(' · ');
+    var it = q.items[0];
+    var what = esc(it.name) + ' · ' + amount(it.target, it.unit);
     var body;
     if (q.status === 'ready') {
       body = '<div class="card"><div class="name">' + what + '</div>' +
-        '<p class="muted small" style="margin:6px 0 0">ერთი ცდა კვირაში. დაწყების შემდეგ იმავე დღის ბოლომდე უნდა მორჩე, ნაწილ-ნაწილ. ' +
-        'გამარჯვება: +' + Game.BOSS_REWARD + ' ქულა. წაგება: −' + Game.BOSS_FAIL + '. თუ არ დაიწყებ, არაფერი გაკლდება.</p>' +
+        '<p class="muted small" style="margin:6px 0 0">დაწყებიდან ' + Game.BOSS_DAYS + ' დღე გაქვს. ' +
+        'ამ ვარჯიშის ყოველი ჩანაწერი დღიურ ქვესტში ბოსსაც აკლდება, და დამატებითაც შეგიძლია ჩაწერო. ' +
+        'გამარჯვება: +' + Game.BOSS_REWARD + ' ქულა. ვადაში ვერ მორჩები: −' + Game.BOSS_FAIL + '. თუ არ დაიწყებ, არაფერი გაკლდება.</p>' +
         '<div class="btns"><button class="btn" data-act="boss-start">ბრძოლის დაწყება</button></div></div>';
     } else if (q.status === 'active') {
-      body = '<div class="card offer"><div class="min">დღის ბოლომდე</div>' + questItems('boss', q) + '</div>';
+      var days = Game.bossDaysLeft(state);
+      body = '<div class="card offer"><div class="row"><div class="min">' +
+        (days > 1 ? 'დარჩა ' + days + ' დღე' : 'ბოლო დღეა') + ' · ' + niceDay(q.until) + '-მდე</div>' +
+        '<div class="min">დღიური ჩანაწერიც ეთვლება</div></div>' + questItems('boss', q) + '</div>';
     } else if (q.status === 'won') {
       body = '<div class="card done"><div class="row"><div class="name">' + what + '</div>' +
         pts(Game.BOSS_REWARD, true) + '</div>' +
-        '<p class="muted small" style="margin:6px 0 0">დამარცხებულია. ახალი ბოსი ორშაბათს.</p></div>';
+        '<p class="muted small" style="margin:6px 0 0">დამარცხებულია. ახალი ბოსი გამოჩნდება ' + niceDay(Game.addDays(q.until, 1)) + '-ში.</p></div>';
     } else {
       body = '<div class="card short"><div class="row"><div class="name">' + what + '</div>' +
-        pts(-Game.BOSS_FAIL, true) + '</div>' +
-        '<p class="muted small" style="margin:6px 0 0">წაგებულია. ახალი ბოსი ორშაბათს.</p></div>';
+        pts(-Game.BOSS_FAIL, true) + '</div></div>';
     }
     return '<h2>კვირის ბოსი</h2>' + body;
   }
@@ -392,7 +397,7 @@
       '<li>გაცდენილი დღე: −1 ლეველი, ზედიზედ მეორე −2, მესამე −3 (მაქს. −5).</li>' +
       '<li>ზედიზედ მეორე გაცდენილი დღიდან მინიმუმი დღეში 10%-ით იკლებს.</li>' +
       '<li>ნაწილ-ნაწილ ვარჯიში დღის განმავლობაში გროვდება; დღის ბოლოს დანაკლისი ჯარიმდება.</li>' +
-      '<li>კვირის ბოსი: ყველა ვარჯიში, მინიმუმი × ' + Game.BOSS_MULT + ', ერთ დღეში. ერთი ცდა კვირაში.</li>' +
+      '<li>კვირის ბოსი: ერთი ვარჯიში, მინიმუმი × ' + Game.BOSS_MULT + ', დაწყებიდან ' + Game.BOSS_DAYS + ' დღეში. ამ ვარჯიშის დღიური ჩანაწერებიც ეთვლება.</li>' +
       '<li>ფარული ქვესტი ზოგ დღეს ჩნდება, როცა დღიურ ქვესტს დაასრულებ: ერთი ვარჯიშის მთელი მინიმუმი კიდევ ერთხელ.</li>' +
       '<li>ახალი რანგისთვის საჭიროა ლეველი (10, 20, 35, 50, 75) და გამოცდა: ყველა ვარჯიში კიდევ ერთხელ, ყოველ რანგზე უფრო მეტი (×1-დან ×2-მდე).</li>' +
       '</ul>' +
@@ -473,7 +478,7 @@
       delete drafts[d.key];
     },
     'boss-start': function () {
-      if (confirm('ბრძოლა დღესვე უნდა დაასრულო. წაგება: −' + Game.BOSS_FAIL + ' ქულა. დავიწყო?')) Game.startBoss(state);
+      if (confirm(Game.BOSS_DAYS + ' დღე გექნება. ვადაში ვერ მორჩები: −' + Game.BOSS_FAIL + ' ქულა. დავიწყო?')) Game.startBoss(state);
     },
     'exam-start': function () { Game.startExam(state); },
     'news-ok': function () { state.news = []; },
