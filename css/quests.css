@@ -19,6 +19,6 @@ label.check input { width: 22px; height: 22px; flex: none; accent-color: var(--b
 .pts b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
 .pts small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .pts.wait { border-style: dashed; color: var(--muted); }
-.pts.got { border-color: var(--line-strong); background: rgba(79, 182, 255, .14); color: var(--ok); box-shadow: var(--glow); }
+.pts.got { border-color: var(--line-strong); background: rgba(var(--acc-rgb), .14); color: var(--ok); box-shadow: var(--glow); }
 .pts.bad { border-color: rgba(255, 93, 115, .6); color: var(--red); }
 .did { color: var(--text); font-size: 16px; }

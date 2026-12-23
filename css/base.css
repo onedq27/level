@@ -1,16 +1,26 @@
 :root {
   --bg: #04070d;
   --panel: rgba(12, 28, 54, .62);
-  --line: rgba(86, 178, 255, .28);
-  --line-strong: rgba(86, 178, 255, .75);
+  --line: rgba(var(--acc-rgb), .28);
+  --line-strong: rgba(var(--acc-rgb), .75);
   --text: #e6f3ff;
   --muted: #7f9bb8;
-  --blue: #4fb6ff;
+  /* მთავარი ფერი რანგის მიხედვით იცვლება (იხ. ქვემოთ); აქ არის E რანგის ლურჯი */
+  --acc-rgb: 79, 182, 255;
+  --acc2-rgb: 40, 120, 225;
+  --blue: rgb(var(--acc-rgb));
   --ok: #8fdcff;
   --warn: #ffb648;
   --red: #ff5d73;
-  --glow: 0 0 14px rgba(79, 182, 255, .35);
+  --glow: 0 0 14px rgba(var(--acc-rgb), .35);
 }
+
+/* რანგების ფერები: D ფირუზისფერი, C იისფერი, B ვარდისფერი, A ნარინჯისფერი, S ოქროსფერი */
+html[data-rank="1"] { --acc-rgb: 64, 224, 196; --acc2-rgb: 20, 150, 140; --ok: #a5f5e6; }
+html[data-rank="2"] { --acc-rgb: 167, 139, 250; --acc2-rgb: 110, 80, 220; --ok: #d2c4ff; }
+html[data-rank="3"] { --acc-rgb: 255, 110, 199; --acc2-rgb: 200, 50, 150; --ok: #ffc2e8; }
+html[data-rank="4"] { --acc-rgb: 255, 140, 66; --acc2-rgb: 215, 85, 20; --ok: #ffd0ad; }
+html[data-rank="5"] { --acc-rgb: 255, 212, 94; --acc2-rgb: 205, 150, 20; --ok: #fff0bd; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -19,8 +29,8 @@ html { background: var(--bg); }
 
 body {
   background:
-    radial-gradient(120% 60% at 50% -10%, rgba(42, 120, 220, .28), transparent 60%),
-    radial-gradient(90% 40% at 50% 110%, rgba(30, 90, 190, .16), transparent 70%),
+    radial-gradient(120% 60% at 50% -10%, rgba(var(--acc2-rgb), .28), transparent 60%),
+    radial-gradient(90% 40% at 50% 110%, rgba(var(--acc2-rgb), .16), transparent 70%),
     var(--bg);
   color: var(--text);
   font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Georgian", sans-serif;
@@ -45,7 +55,7 @@ html.standalone, html.standalone body { height: var(--screen-h); }
 h1 {
   font-size: 22px; margin: 0 0 12px;
   text-transform: uppercase; letter-spacing: .1em;
-  color: var(--blue); text-shadow: 0 0 12px rgba(79, 182, 255, .6);
+  color: var(--blue); text-shadow: 0 0 12px rgba(var(--acc-rgb), .6);
 }
 h2 {
   display: flex; align-items: center; gap: 10px;

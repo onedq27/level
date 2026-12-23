@@ -9,6 +9,7 @@ import { app, tabs } from './dom.js';
 
 export function render() {
   sync();
+  document.documentElement.dataset.rank = store.state ? store.state.rank : 0;  // რანგის ფერი
   tabs.hidden = !store.state;
   if (!store.state) { app.innerHTML = viewSetup(); return; }
   app.innerHTML = store.tab === 'history' ? viewHistory()
