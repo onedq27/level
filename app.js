@@ -7,6 +7,7 @@
   var tab = 'today';
   var state = load();
   var drafts = {};   // ჯერ ჩაუწერელი რიცხვები დღევანდელ ბარათებში
+  var cal = { month: null, filter: '', day: null };  // ისტორიის კალენდრის მდგომარეობა
   var setup = [      // პირველი გაშვების ფორმა
     { name: 'აჯიმანია', unit: 'reps', min: 10 },
     { name: 'პრესი', unit: 'reps', min: 15 },
@@ -142,22 +143,107 @@
       '<p class="muted small" style="text-align:center;margin-top:16px">' + status + '</p>';
   }
 
-  function viewHistory() {
-    if (!state.history.length) {
-      return '<h1>ისტორია</h1><p class="muted">ჯერ ცარიელია. პირველი დღე აქ ხვალ გამოჩნდება.</p>';
+  // ---------- ისტორია: კალენდარი ----------
+
+  var MONTHS = ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი',
+    'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'];
+  var WEEK = ['ორ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ', 'კვ'];
+  var STATUS = { done: 'შესრულდა', partial: 'არასრული', missed: 'გაცდენა', progress: 'მიმდინარეობს', pending: 'ჯერ არ დაწყებულა' };
+
+  // დღე → ჩანაწერი; დღევანდელი დღე ცოცხალი მონაცემებიდან იწყობა.
+  function entriesByDay() {
+    var map = {};
+    state.history.forEach(function (h) { map[h.day] = h; });
+    var act = Game.active(state);
+    if (act.length) {
+      var items = act.map(function (e) {
+        return { name: e.name, unit: e.unit, min: e.min, done: (e.id in state.today) ? state.today[e.id] : null };
+      });
+      var conf = items.filter(function (i) { return i.done !== null; }).length;
+      var status = !conf ? 'pending' : conf < items.length ? 'progress'
+        : items.every(function (i) { return i.done >= i.min; }) ? 'done' : 'partial';
+      map[state.day] = { day: state.day, status: status, delta: state.dayDelta, items: items };
     }
-    var label = { done: 'შესრულდა', partial: 'არასრული', missed: 'გაცდენა' };
-    return '<h1>ისტორია</h1>' + state.history.map(function (h) {
-      var kind = h.status === 'done' ? 'done' : 'short';
-      var right = h.status === 'missed'
-        ? '<b class="minus">−' + h.levels + ' ლეველი</b>'
-        : '<b class="' + cls(h.delta) + '">' + signed(h.delta) + ' ქულა</b>';
-      var items = h.items ? '<div class="items">' + h.items.map(function (it) {
-        return esc(it.name) + ' ' + amount(it.done, it.unit) + (it.done < it.min ? ' / ' + it.min : '');
-      }).join(' · ') + '</div>' : '';
-      return '<div class="card ' + kind + '"><div class="hist"><span>' + niceDay(h.day) +
-        ' · <span class="muted">' + label[h.status] + '</span></span>' + right + '</div>' + items + '</div>';
+    return map;
+  }
+
+  function filterNames() {
+    var names = [];
+    function add(n) { if (names.indexOf(n) < 0) names.push(n); }
+    state.exercises.forEach(function (e) { add(e.name); });
+    state.history.forEach(function (h) { (h.items || []).forEach(function (i) { add(i.name); }); });
+    return names;
+  }
+
+  function cellInfo(entry, filter) {
+    if (!entry) return { st: '' };
+    if (!filter) return { st: entry.status === 'pending' ? '' : entry.status };
+    if (entry.status === 'missed') return { st: 'missed' };
+    var item = (entry.items || []).filter(function (i) { return i.name === filter; })[0];
+    if (!item || item.done === null) return { st: '' };
+    return { st: item.done >= item.min ? 'done' : 'partial', num: amount(item.done, item.unit) };
+  }
+
+  function dayDetail(entry, day) {
+    var head = '<div class="hist"><span><b>' + niceDay(day) + '</b>' +
+      (entry ? ' · <span class="muted">' + STATUS[entry.status] + '</span>' : '') + '</span>';
+    if (!entry) return '<div class="card">' + head + '</div><p class="muted small" style="margin:8px 0 0">ამ დღეს ჩანაწერი არ არის.</p></div>';
+    if (entry.status === 'missed') {
+      return '<div class="card short">' + head + '<b class="minus">−' + entry.levels + ' ლეველი</b></div>' +
+        '<p class="muted small" style="margin:8px 0 0">არც ერთი დავალება არ შესრულებულა.</p></div>';
+    }
+    var rows = entry.items.map(function (i) {
+      var mark, c;
+      if (i.done === null) { mark = '—'; c = 'muted'; }
+      else if (i.done >= i.min) { mark = '✓ ' + amount(i.done, i.unit); c = 'plus'; }
+      else { mark = amount(i.done, i.unit) + ' / ' + i.min; c = 'minus'; }
+      return '<div class="drow' + (cal.filter === i.name ? ' hl' : '') + '"><span>' + esc(i.name) +
+        '</span><b class="' + c + '">' + mark + '</b></div>';
     }).join('');
+    return '<div class="card">' + head + '<b class="' + cls(entry.delta) + '">' + signed(entry.delta) + ' ქულა</b></div>' +
+      '<div class="drows">' + rows + '</div></div>';
+  }
+
+  function viewHistory() {
+    var map = entriesByDay();
+    var nowMonth = state.day.slice(0, 7);
+    if (!cal.month) cal.month = nowMonth;
+    if (!cal.day) cal.day = state.day;
+    var y = +cal.month.slice(0, 4), m = +cal.month.slice(5, 7);
+    var offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+    var count = new Date(y, m, 0).getDate();
+
+    var chips = '<button class="chip' + (cal.filter ? '' : ' on') + '" data-act="cal-filter" data-name="">ყველა</button>' +
+      filterNames().map(function (n) {
+        return '<button class="chip' + (cal.filter === n ? ' on' : '') + '" data-act="cal-filter" data-name="' + esc(n) + '">' + esc(n) + '</button>';
+      }).join('');
+
+    var cells = '';
+    for (var i = 0; i < offset; i++) cells += '<span></span>';
+    for (var d = 1; d <= count; d++) {
+      var day = cal.month + '-' + (d < 10 ? '0' + d : d);
+      var info = cellInfo(map[day], cal.filter);
+      cells += '<button class="day' + (info.st ? ' st-' + info.st : '') + (day === cal.day ? ' sel' : '') +
+        (day === state.day ? ' now' : '') + '" data-act="cal-day" data-day="' + day + '">' +
+        '<span>' + d + '</span>' + (info.num ? '<small>' + info.num + '</small>' : '') + '</button>';
+    }
+
+    return '<h1>ისტორია</h1>' +
+      '<div class="chips">' + chips + '</div>' +
+      '<div class="calhead"><button data-act="cal-prev" aria-label="წინა თვე">‹</button>' +
+      '<b>' + MONTHS[m - 1] + ' ' + y + '</b>' +
+      '<button data-act="cal-next" aria-label="შემდეგი თვე"' + (cal.month >= nowMonth ? ' disabled' : '') + '>›</button></div>' +
+      '<div class="cal week">' + WEEK.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>' +
+      '<div class="cal">' + cells + '</div>' +
+      '<div class="legend"><span><i class="st-done"></i>შესრულდა</span><span><i class="st-partial"></i>არასრული</span>' +
+      '<span><i class="st-missed"></i>გაცდენა</span></div>' +
+      dayDetail(map[cal.day], cal.day);
+  }
+
+  function shiftMonth(n) {
+    var y = +cal.month.slice(0, 4), m = +cal.month.slice(5, 7) + n;
+    var d = new Date(y, m - 1, 1);
+    cal.month = d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1);
   }
 
   function viewExercises() {
@@ -225,6 +311,10 @@
       Game.confirm(state, d.id, val);
       delete drafts[d.id];
     },
+    'cal-prev': function () { shiftMonth(-1); },
+    'cal-next': function () { if (cal.month < state.day.slice(0, 7)) shiftMonth(1); },
+    'cal-filter': function (d) { cal.filter = d.name || ''; },
+    'cal-day': function (d) { cal.day = d.day; },
     'notice-ok': function () { state.notice = null; },
     'offer-yes': function (d) { Game.answerSuggestion(state, d.key, true); },
     'offer-no': function (d) { Game.answerSuggestion(state, d.key, false); },

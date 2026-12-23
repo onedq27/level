@@ -8,7 +8,7 @@
   var DAY_FINE = 30;        // მაქსიმალური ჯარიმა დღეში ნაკლულ შესრულებაზე
   var MAX_MISS_LEVELS = 5;  // გაცდენილ დღეზე მაქსიმუმ ამდენი ლეველი იკლებს
   var DECAY = 0.9;          // ზედიზედ მე-2 გაცდენიდან მინიმუმი 10%-ით იკლებს
-  var HISTORY_LIMIT = 90;
+  var HISTORY_LIMIT = 400;
 
   var SUGGESTIONS = [
     { key: 'plank', level: 5, name: 'პლანკი', unit: 'sec', min: 30 },

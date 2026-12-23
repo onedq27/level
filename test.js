@@ -67,11 +67,11 @@ assert.strictEqual(m.history[0].levels, 1);
 
 // დიდი პაუზა: ლეველი 1-ზე დაბლა არ ჩადის, მინიმუმი 1-ზე დაბლა არ ჩადის
 var z = fresh(); z.xp = 350;
-G.rollover(z, '2026-06-01');
+G.rollover(z, '2028-06-01');
 assert.strictEqual(z.xp, 0);
 assert.strictEqual(G.level(z), 1);
 assert.ok(z.exercises.every(function (e) { return e.min >= 1; }));
-assert.ok(z.history.length <= 90);
+assert.ok(z.history.length === 400);
 
 // ახალი ვარჯიში: დღის შუაში დამატებული ხვალიდან მოქმედებს
 var n = fresh();

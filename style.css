@@ -120,3 +120,45 @@ ul.rules li { margin-bottom: 6px; }
   color: var(--muted); font-size: 15px; font-weight: 600;
 }
 #tabs button.on { color: var(--gold); }
+
+/* ისტორიის კალენდარი */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 14px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; padding: 9px 14px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--muted);
+  font-size: 15px; font-weight: 600;
+}
+.chip.on { background: var(--gold); border-color: var(--gold); color: #2b1d00; }
+
+.calhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 18px; }
+.calhead button {
+  width: 44px; height: 44px; border-radius: 12px; font-size: 24px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+}
+.calhead button:disabled { opacity: .3; }
+
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal.week { margin-bottom: 6px; text-align: center; color: var(--muted); font-size: 13px; }
+.day {
+  aspect-ratio: 1; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 12px; border: 2px solid transparent;
+  background: var(--card); color: var(--text);
+  font-size: 16px; font-weight: 600; line-height: 1.1;
+}
+.day small { font-size: 11px; font-weight: 600; opacity: .85; }
+.day.now span { text-decoration: underline; text-underline-offset: 3px; }
+.day.sel { border-color: var(--text); }
+.st-done { background: var(--green); color: #06281a; }
+.st-partial { background: var(--gold); color: #2b1d00; }
+.st-missed { background: var(--red); color: #2b0606; }
+.day.st-progress { border-color: var(--green); }
+.day.st-progress.sel { border-color: var(--text); }
+
+.legend { display: flex; gap: 16px; justify-content: center; margin: 14px 0 18px; color: var(--muted); font-size: 13px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
+
+.drows { margin-top: 10px; }
+.drow { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.drow.hl span { color: var(--gold); font-weight: 700; }
