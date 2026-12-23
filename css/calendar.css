@@ -1,0 +1,44 @@
+/* ისტორიის კალენდარი */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 14px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; padding: 8px 14px; border-radius: 2px;
+  border: 1px solid var(--line); background: rgba(79, 182, 255, .05); color: var(--muted);
+  font-size: 14px; font-weight: 600;
+}
+.chip.on { background: rgba(79, 182, 255, .22); border-color: var(--blue); color: #fff; box-shadow: var(--glow); }
+
+.calhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 17px; letter-spacing: .06em; }
+.calhead button {
+  width: 44px; height: 44px; border-radius: 2px; font-size: 24px;
+  border: 1px solid var(--line-strong); background: rgba(79, 182, 255, .08); color: var(--blue);
+}
+.calhead button:disabled { opacity: .3; }
+
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal.week { margin-bottom: 6px; text-align: center; color: var(--muted); font-size: 13px; }
+.day {
+  aspect-ratio: 1; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 2px; border: 1px solid var(--line);
+  background: rgba(12, 28, 54, .5); color: var(--muted);
+  font-size: 16px; font-weight: 600; line-height: 1.1;
+}
+.day small { font-size: 11px; font-weight: 600; opacity: .9; }
+.day.now span { text-decoration: underline; text-underline-offset: 3px; }
+.day.st-done { background: rgba(60, 150, 255, .38); border-color: var(--ok); color: #eafffb; box-shadow: 0 0 10px rgba(96, 190, 255, .25); }
+.day.st-partial { background: rgba(255, 182, 72, .2); border-color: var(--warn); color: #fff3df; }
+.day.st-missed { background: rgba(255, 93, 115, .22); border-color: var(--red); color: #ffe6ea; }
+.day.st-progress { border-color: var(--blue); color: var(--text); }
+.day.sel { outline: 2px solid #fff; outline-offset: 1px; }
+
+.legend { display: flex; gap: 16px; justify-content: center; margin: 14px 0 18px; color: var(--muted); font-size: 13px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 1px; margin-right: 6px; vertical-align: -1px; }
+.legend .st-done { background: #3c96ff; }
+.legend .st-partial { background: var(--warn); }
+.legend .st-missed { background: var(--red); }
+
+.drows { margin-top: 10px; }
+.drow { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.drow.hl span { color: var(--blue); font-weight: 700; }
+

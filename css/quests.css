@@ -1,0 +1,24 @@
+/* ტიტული, პროგრესი, ქვესტები */
+.title { margin-top: 8px; color: var(--text); font-size: 15px; letter-spacing: .08em; }
+.prog { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--muted); font-size: 14px; }
+.prog b { color: var(--text); }
+.bar.sm { height: 6px; margin: 6px 0 0; }
+.qitem { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.qitem:first-of-type { border-top: 0; padding-top: 0; }
+.qitem .stepper { margin-bottom: 10px; }
+.newslist { margin-top: 6px; font-size: 17px; font-weight: 700; line-height: 1.6; }
+.card.locked { opacity: .45; }
+.card.locked::before, .card.locked::after { border-color: var(--muted); }
+.btn.ghost.active { color: var(--blue); border-color: var(--line-strong); }
+.drow.first { border-top: 0; padding-top: 0; }
+label.check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--text); }
+label.check input { width: 22px; height: 22px; flex: none; accent-color: var(--blue); }
+
+/* ქულების ნიშანი: რიცხვი და ქვემოთ წარწერა „ქულა" */
+.pts { flex: none; min-width: 64px; padding: 5px 10px; text-align: center; border: 1px solid var(--line); border-radius: 2px; line-height: 1.15; }
+.pts b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.pts small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.pts.wait { border-style: dashed; color: var(--muted); }
+.pts.got { border-color: var(--line-strong); background: rgba(79, 182, 255, .14); color: var(--ok); box-shadow: var(--glow); }
+.pts.bad { border-color: rgba(255, 93, 115, .6); color: var(--red); }
+.did { color: var(--text); font-size: 16px; }

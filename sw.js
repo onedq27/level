@@ -1,7 +1,41 @@
 // ინტერნეტით: ყოველთვის ახალი ვერსია. ინტერნეტის გარეშე: ბოლოს შენახული.
-var CACHE = 'level-v13';
-var FILES = ['./', 'index.html', 'style.css', 'game.js', 'app.js',
-  'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+var CACHE = 'level-v14';
+var FILES = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/base.css',
+  'css/calendar.css',
+  'css/components.css',
+  'css/quests.css',
+  'js/main.js',
+  'js/game/boss.js',
+  'js/game/config.js',
+  'js/game/daily.js',
+  'js/game/dates.js',
+  'js/game/day.js',
+  'js/game/exercises.js',
+  'js/game/index.js',
+  'js/game/quests.js',
+  'js/game/state.js',
+  'js/game/titles.js',
+  'js/ui/actions.js',
+  'js/ui/dom.js',
+  'js/ui/format.js',
+  'js/ui/pwa.js',
+  'js/ui/render.js',
+  'js/ui/store.js',
+  'js/ui/view-exercises.js',
+  'js/ui/view-history.js',
+  'js/ui/view-quests.js',
+  'js/ui/view-setup.js',
+  'js/ui/view-titles.js',
+  'js/ui/view-today.js',
+  'js/ui/widgets.js',
+  'icons/icon-180.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png'
+];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

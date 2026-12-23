@@ -1,0 +1,60 @@
+:root {
+  --bg: #04070d;
+  --panel: rgba(12, 28, 54, .62);
+  --line: rgba(86, 178, 255, .28);
+  --line-strong: rgba(86, 178, 255, .75);
+  --text: #e6f3ff;
+  --muted: #7f9bb8;
+  --blue: #4fb6ff;
+  --ok: #8fdcff;
+  --warn: #ffb648;
+  --red: #ff5d73;
+  --glow: 0 0 14px rgba(79, 182, 255, .35);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body { margin: 0; height: 100%; overflow: hidden; }
+html { background: var(--bg); }
+
+body {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(42, 120, 220, .28), transparent 60%),
+    radial-gradient(90% 40% at 50% 110%, rgba(30, 90, 190, .16), transparent 70%),
+    var(--bg);
+  color: var(--text);
+  font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Georgian", sans-serif;
+  /* ეკრანი არ სქროლავს: სქროლავს მხოლოდ შიგთავსი, ქვედა მენიუ ადგილზე რჩება */
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+}
+/* iPhone-ზე დაყენებულ აპში 100% ეკრანზე მოკლე გამოდის და მენიუ ბოლომდე არ ჩადის;
+   dvh ეკრანის ნამდვილ სიმაღლეს იღებს */
+@supports (height: 100dvh) {
+  body { height: 100dvh; }
+}
+/* დაყენებულ აპში სიმაღლეს app.js პირდაპირ ეკრანის ზომიდან აყენებს */
+html.standalone, html.standalone body { height: var(--screen-h); }
+
+#app {
+  flex: 1; min-height: 0; width: 100%;
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: calc(env(safe-area-inset-top) + 20px) max(16px, calc((100% - 488px) / 2)) 32px;
+}
+
+h1 {
+  font-size: 22px; margin: 0 0 12px;
+  text-transform: uppercase; letter-spacing: .1em;
+  color: var(--blue); text-shadow: 0 0 12px rgba(79, 182, 255, .6);
+}
+h2 {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; font-weight: 700; color: var(--blue);
+  margin: 26px 0 12px; text-transform: uppercase; letter-spacing: .14em;
+}
+h2::before, h2::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, transparent, var(--line-strong)); }
+h2::after { transform: scaleX(-1); }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+

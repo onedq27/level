@@ -1,6 +1,6 @@
-// გაშვება: node test.js
-var G = require('./game.js');
-var assert = require('assert');
+// გაშვება: npm test  (ან: node tests/game.test.js)
+import assert from 'node:assert';
+import * as G from '../js/game/index.js';
 
 function fresh() {
   return G.newState('2026-01-01', [
