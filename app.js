@@ -210,7 +210,7 @@
     if (!Game.canExam(state)) return '';
     return '<div class="card offer"><div class="min">რანგის გამოცდა გაიხსნა</div>' +
       '<div class="name">' + Game.RANKS[state.rank] + ' → ' + Game.RANKS[state.rank + 1] + '</div>' +
-      '<p class="muted small" style="margin:6px 0 0">ყველა ვარჯიშში დამატებით მინიმუმის ნახევარი, იმავე დღეს. ' +
+      '<p class="muted small" style="margin:6px 0 0">დღიური ქვესტის გარდა, იმავე დღეს ყველა ვარჯიში კიდევ ერთხელ: მინიმუმი × ' + Game.examMult(state) + '. ' +
       'ჩაბარება: ახალი რანგი და +' + Game.EXAM_REWARD + ' ქულა. ჩაჭრა არ ჯარიმდება.</p>' +
       '<div class="btns"><button class="btn" data-act="exam-start">გამოცდის დაწყება</button></div></div>';
   }
@@ -231,8 +231,7 @@
   function bossCard() {
     var q = state.boss;
     if (!q) return '';
-    var it = q.items[0];
-    var what = esc(it.name) + ' · ' + amount(it.target, it.unit);
+    var what = q.items.map(function (it) { return esc(it.name) + ' ' + amount(it.target, it.unit); }).join(' · ');
     var body;
     if (q.status === 'ready') {
       body = '<div class="card"><div class="name">' + what + '</div>' +
@@ -393,9 +392,9 @@
       '<li>გაცდენილი დღე: −1 ლეველი, ზედიზედ მეორე −2, მესამე −3 (მაქს. −5).</li>' +
       '<li>ზედიზედ მეორე გაცდენილი დღიდან მინიმუმი დღეში 10%-ით იკლებს.</li>' +
       '<li>ნაწილ-ნაწილ ვარჯიში დღის განმავლობაში გროვდება; დღის ბოლოს დანაკლისი ჯარიმდება.</li>' +
-      '<li>კვირის ბოსი: მინიმუმი × 3 ერთ დღეში. ერთი ცდა კვირაში.</li>' +
-      '<li>ფარული ქვესტი ზოგ დღეს ჩნდება, როცა დღიურ ქვესტს დაასრულებ.</li>' +
-      '<li>ახალი რანგისთვის საჭიროა ლეველი (10, 20, 35, 50, 75) და გამოცდის ჩაბარება.</li>' +
+      '<li>კვირის ბოსი: ყველა ვარჯიში, მინიმუმი × ' + Game.BOSS_MULT + ', ერთ დღეში. ერთი ცდა კვირაში.</li>' +
+      '<li>ფარული ქვესტი ზოგ დღეს ჩნდება, როცა დღიურ ქვესტს დაასრულებ: ერთი ვარჯიშის მთელი მინიმუმი კიდევ ერთხელ.</li>' +
+      '<li>ახალი რანგისთვის საჭიროა ლეველი (10, 20, 35, 50, 75) და გამოცდა: ყველა ვარჯიში კიდევ ერთხელ, ყოველ რანგზე უფრო მეტი (×1-დან ×2-მდე).</li>' +
       '</ul>' +
       '<div style="height:20px"></div>' +
       '<button class="btn ghost" data-act="reset">ყველაფრის თავიდან დაწყება</button>';

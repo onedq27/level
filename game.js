@@ -10,12 +10,13 @@
   var DECAY = 0.9;          // ზედიზედ მე-2 გაცდენიდან მინიმუმი 10%-ით იკლებს
   var HISTORY_LIMIT = 400;
 
-  var BOSS_MULT = 3;        // ბოსის სამიზნე = მინიმუმი × 3
+  var BOSS_MULT = 2;        // ბოსი: ყველა ვარჯიში, თითო მინიმუმი × 2, ერთ დღეში
   var BOSS_REWARD = 60;
   var BOSS_FAIL = 20;       // დაწყებული და წაგებული ბრძოლის ჯარიმა
   var HIDDEN_CHANCE = 0.3;  // ფარული ქვესტის ალბათობა დღეში
-  var HIDDEN_REWARD = 15;
-  var EXTRA_PART = 0.5;     // ფარული ქვესტი და გამოცდა: მინიმუმის ნახევარი დამატებით
+  var HIDDEN_REWARD = 20;
+  var HIDDEN_MULT = 1;      // ფარული ქვესტი: ერთი ვარჯიშის მთელი მინიმუმი კიდევ ერთხელ
+  var EXAM_MULT = [1, 1.25, 1.5, 1.75, 2];  // გამოცდა: ყველა ვარჯიში × ამდენი, რანგის მიხედვით რთულდება
   var EXAM_REWARD = 50;
 
   var RANKS = ['E', 'D', 'C', 'B', 'A', 'S'];
@@ -129,6 +130,7 @@
     s.exercises = s.exercises.filter(function (e) { return e.id !== id; });
     delete s.today[id];
     delete s.todayParts[id];
+    ensureBoss(s);
   }
 
   // ნაწილ-ნაწილ რეჟიმის ჩართვა/გამორთვა; დღეს დაწყებულ ვარჯიშზე არ იცვლება.
@@ -207,12 +209,14 @@
   function ensureBoss(s) {
     var act = active(s);
     var wk = weekStart(s.day);
-    if (!act.length || (s.boss && s.boss.week === wk)) return;
-    var e = act[s.bossCount % act.length];
-    s.bossCount++;
+    if (!act.length) return;
+    // დაუწყებელი ბოსი ყოველთვის ახლანდელ ვარჯიშებსა და მინიმუმებს მიჰყვება
+    if (s.boss && s.boss.week === wk && s.boss.status !== 'ready') return;
     s.boss = {
       week: wk, status: 'ready', day: null,
-      items: [{ name: e.name, unit: e.unit, target: nice(e.min * BOSS_MULT), done: 0 }]
+      items: act.map(function (e) {
+        return { name: e.name, unit: e.unit, target: nice(e.min * BOSS_MULT), done: 0 };
+      })
     };
   }
 
@@ -230,11 +234,13 @@
     var e = act[Math.floor(rng() * act.length) % act.length];
     s.hidden = {
       day: s.day, status: 'active',
-      items: [{ name: e.name, unit: e.unit, target: Math.max(1, Math.ceil(e.min * EXTRA_PART)), done: 0 }]
+      items: [{ name: e.name, unit: e.unit, target: Math.max(1, Math.ceil(e.min * HIDDEN_MULT)), done: 0 }]
     };
   }
 
   function nextRankLevel(s) { return s.rank < RANK_LEVELS.length ? RANK_LEVELS[s.rank] : null; }
+
+  function examMult(s) { return EXAM_MULT[Math.min(s.rank, EXAM_MULT.length - 1)]; }
 
   function canExam(s) {
     var need = nextRankLevel(s);
@@ -246,7 +252,7 @@
     s.exam = {
       day: s.day, status: 'active',
       items: active(s).map(function (e) {
-        return { name: e.name, unit: e.unit, target: Math.max(1, Math.ceil(e.min * EXTRA_PART)), done: 0 };
+        return { name: e.name, unit: e.unit, target: Math.max(1, Math.ceil(e.min * examMult(s))), done: 0 };
       })
     };
     return true;
@@ -407,7 +413,7 @@
 
   var Game = {
     XP_PER_LEVEL: XP_PER_LEVEL, BOSS_REWARD: BOSS_REWARD, BOSS_FAIL: BOSS_FAIL,
-    HIDDEN_REWARD: HIDDEN_REWARD, EXAM_REWARD: EXAM_REWARD,
+    HIDDEN_REWARD: HIDDEN_REWARD, EXAM_REWARD: EXAM_REWARD, BOSS_MULT: BOSS_MULT, examMult: examMult,
     RANKS: RANKS, TITLES: TITLES,
     dayStr: dayStr, addDays: addDays, weekStart: weekStart,
     newState: newState, migrate: migrate, level: level, levelProgress: levelProgress,
