@@ -8,11 +8,13 @@
   var state = load();
   var drafts = {};   // ჯერ ჩაუწერელი რიცხვები დღევანდელ ბარათებში
   var cal = { month: null, filter: '', day: null };  // ისტორიის კალენდრის მდგომარეობა
-  var setup = [      // პირველი გაშვების ფორმა
-    { name: 'აჯიმანია', unit: 'reps', min: 10 },
-    { name: 'პრესი', unit: 'reps', min: 15 },
-    { name: 'ბუქნი', unit: 'reps', min: 15 }
-  ];
+  // საწყისი ვარჯიშები: პირველ გაშვებაზე და „ყველაფრის თავიდან დაწყების" შემდეგ
+  function defaults() {
+    return ['აჯიმანია', 'პრესი', 'ფეხის ვარჯიშები', 'ჰანტელით ხელების ვარჯიშები'].map(function (name) {
+      return { name: name, unit: 'reps', min: 20, parts: true };
+    });
+  }
+  var setup = defaults();
 
   function load() {
     try {
@@ -507,6 +509,8 @@
       if (!confirm('ლეველი, ისტორია და ვარჯიშები წაიშლება. დარწმუნებული ხარ?')) return;
       state = null;
       drafts = {};
+      setup = defaults();
+      tab = 'today';
       localStorage.removeItem(KEY);
     }
   };
