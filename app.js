@@ -137,17 +137,26 @@
       '<div class="btns"><button class="btn ghost" data-act="news-ok">გასაგებია</button></div></div>';
   }
 
+  // ქულების ნიშანი ბარათის მარჯვენა მხარეს: ყოველთვის ქულებია, არასდროს გამეორებები.
+  function pts(n, got) {
+    return '<div class="pts ' + (n < 0 ? 'bad' : got ? 'got' : 'wait') + '"><b>' + (got && n >= 0 ? '✓ ' : '') + signed(n) +
+      '</b><small>ქულა</small></div>';
+  }
+
   function taskCard(e) {
     var tag = e.parts ? ' · ნაწილ-ნაწილ' : '';
-    var head = '<div class="row"><div><div class="name">' + esc(e.name) + '</div>' +
-      '<div class="min">მინიმუმი ' + amount(e.min, e.unit) + tag + '</div></div>';
+    function head(sub, right) {
+      return '<div class="row"><div><div class="name">' + esc(e.name) + '</div>' +
+        '<div class="min">' + sub + '</div></div>' + right + '</div>';
+    }
+    var minText = 'მინიმუმი ' + amount(e.min, e.unit) + tag;
 
     if (e.parts) {
       var got = state.today[e.id] || 0;
       var complete = got >= e.min;
       var left = Math.max(0, e.min - got);
-      return '<div class="card' + (complete ? ' done' : '') + '">' + head +
-        '<div class="result plus">' + (complete ? '✓ ' + amount(got, e.unit) : signed(Game.preview(state, e.id, e.min))) + '</div></div>' +
+      return '<div class="card' + (complete ? ' done' : '') + '">' +
+        head(minText, pts(Game.preview(state, e.id, complete ? got : e.min), complete)) +
         progress(got, e.min, e.unit) +
         stepper(e.id, left || 1) +
         '<button class="btn' + (complete ? ' ghost' : '') + '" data-act="part" data-id="' + e.id +
@@ -157,15 +166,14 @@
     if (e.id in state.today) {
       var done = state.today[e.id];
       var ok = done >= e.min;
-      return '<div class="card ' + (ok ? 'done' : 'short') + '">' + head +
-        '<div class="result ' + (ok ? 'plus' : 'minus') + '">' + (ok ? '✓ ' : '') + amount(done, e.unit) + '</div></div></div>';
+      return '<div class="card ' + (ok ? 'done' : 'short') + '">' +
+        head('გაკეთდა <b class="did">' + amount(done, e.unit) + '</b> · მინიმუმი ' + amount(e.min, e.unit),
+          pts(Game.preview(state, e.id, done), true)) + '</div>';
     }
 
     var v = val(e.id, e.min);
-    var delta = Game.preview(state, e.id, v);
     var short = v < e.min;
-    return '<div class="card">' + head +
-      '<div class="result ' + cls(delta) + '">' + signed(delta) + '</div></div>' +
+    return '<div class="card">' + head(minText, pts(Game.preview(state, e.id, v), false)) +
       stepper(e.id, e.min) +
       '<button class="btn' + (short ? ' warn' : '') + '" data-act="confirm" data-id="' + e.id +
       '" data-key="' + e.id + '" data-def="' + e.min + '">' + (short ? 'ჩაწერა ჯარიმით' : 'შესრულდა') + '</button></div>';
@@ -177,7 +185,7 @@
       var key = kind + i;
       var left = Math.max(0, it.target - it.done);
       var body = '<div class="qitem"><div class="row"><div class="name">' + esc(it.name) + '</div>' +
-        '<div class="result' + (left ? '' : ' plus') + '">' + (left ? amount(it.target, it.unit) : '✓') + '</div></div>' +
+        (left ? '' : '<div class="result plus">✓</div>') + '</div>' +
         progress(it.done, it.target, it.unit);
       if (left && q.status === 'active') {
         body += stepper(key, left) +
@@ -212,7 +220,7 @@
     if (!q || q.day !== state.day) return '';
     if (q.status === 'won') {
       return '<h2>ფარული ქვესტი</h2><div class="card done"><div class="row"><div class="name">' + esc(q.items[0].name) +
-        '</div><div class="result plus">✓ +' + Game.HIDDEN_REWARD + '</div></div></div>';
+        '</div>' + pts(Game.HIDDEN_REWARD, true) + '</div></div>';
     }
     if (!Game.dailyComplete(state)) return '';
     return '<h2>ფარული ქვესტი</h2><div class="card offer">' +
@@ -235,11 +243,11 @@
       body = '<div class="card offer"><div class="min">დღის ბოლომდე</div>' + questItems('boss', q) + '</div>';
     } else if (q.status === 'won') {
       body = '<div class="card done"><div class="row"><div class="name">' + what + '</div>' +
-        '<div class="result plus">✓ +' + Game.BOSS_REWARD + '</div></div>' +
+        pts(Game.BOSS_REWARD, true) + '</div>' +
         '<p class="muted small" style="margin:6px 0 0">დამარცხებულია. ახალი ბოსი ორშაბათს.</p></div>';
     } else {
       body = '<div class="card short"><div class="row"><div class="name">' + what + '</div>' +
-        '<div class="result minus">−' + Game.BOSS_FAIL + '</div></div>' +
+        pts(-Game.BOSS_FAIL, true) + '</div>' +
         '<p class="muted small" style="margin:6px 0 0">წაგებულია. ახალი ბოსი ორშაბათს.</p></div>';
     }
     return '<h2>კვირის ბოსი</h2>' + body;
