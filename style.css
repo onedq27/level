@@ -6,7 +6,7 @@
   --text: #e6f3ff;
   --muted: #7f9bb8;
   --blue: #4fb6ff;
-  --ok: #4df0d0;
+  --ok: #8fdcff;
   --warn: #ffb648;
   --red: #ff5d73;
   --glow: 0 0 14px rgba(79, 182, 255, .35);
@@ -75,7 +75,7 @@ p { margin: 0 0 12px; }
 .card::before, .hero::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
 .card::after, .hero::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
 
-.card.done { border-color: rgba(77, 240, 208, .55); }
+.card.done { border-color: var(--line-strong); box-shadow: var(--glow), inset 0 0 26px rgba(60, 150, 255, .2); }
 .card.done::before, .card.done::after { border-color: var(--ok); }
 .card.short, .card.notice { border-color: rgba(255, 93, 115, .6); box-shadow: 0 0 16px rgba(255, 93, 115, .18); }
 .card.short::before, .card.short::after, .card.notice::before, .card.notice::after { border-color: var(--red); }
@@ -103,7 +103,7 @@ p { margin: 0 0 12px; }
 .name { font-size: 19px; font-weight: 700; letter-spacing: .02em; }
 .min { color: var(--muted); font-size: 14px; }
 .result { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.plus { color: var(--ok); text-shadow: 0 0 10px rgba(77, 240, 208, .45); }
+.plus { color: var(--ok); text-shadow: 0 0 10px rgba(96, 190, 255, .45); }
 .minus { color: var(--red); text-shadow: 0 0 10px rgba(255, 93, 115, .4); }
 
 .stepper { display: flex; align-items: center; gap: 8px; margin: 14px 0 12px; }
@@ -200,7 +200,7 @@ ul.rules li::marker { color: var(--blue); }
 }
 .day small { font-size: 11px; font-weight: 600; opacity: .9; }
 .day.now span { text-decoration: underline; text-underline-offset: 3px; }
-.day.st-done { background: rgba(77, 240, 208, .22); border-color: var(--ok); color: #eafffb; box-shadow: 0 0 10px rgba(77, 240, 208, .25); }
+.day.st-done { background: rgba(60, 150, 255, .38); border-color: var(--ok); color: #eafffb; box-shadow: 0 0 10px rgba(96, 190, 255, .25); }
 .day.st-partial { background: rgba(255, 182, 72, .2); border-color: var(--warn); color: #fff3df; }
 .day.st-missed { background: rgba(255, 93, 115, .22); border-color: var(--red); color: #ffe6ea; }
 .day.st-progress { border-color: var(--blue); color: var(--text); }
@@ -208,7 +208,7 @@ ul.rules li::marker { color: var(--blue); }
 
 .legend { display: flex; gap: 16px; justify-content: center; margin: 14px 0 18px; color: var(--muted); font-size: 13px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 1px; margin-right: 6px; vertical-align: -1px; }
-.legend .st-done { background: var(--ok); }
+.legend .st-done { background: #3c96ff; }
 .legend .st-partial { background: var(--warn); }
 .legend .st-missed { background: var(--red); }
 
