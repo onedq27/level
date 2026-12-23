@@ -26,6 +26,8 @@ body {
 @supports (height: 100dvh) {
   body { height: 100dvh; }
 }
+/* დაყენებულ აპში სიმაღლეს app.js პირდაპირ ეკრანის ზომიდან აყენებს */
+html.standalone, html.standalone body { height: var(--screen-h); }
 
 #app {
   flex: 1; min-height: 0; width: 100%;
